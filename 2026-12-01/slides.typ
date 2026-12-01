@@ -112,39 +112,17 @@
     (1.25fr, 2.85fr, 1.4fr),
     ([Graph component], [Examples], [Source]),
     [*Edges* $E_t$], [Pairwise correlations of regional BOLD signals], [FC bundles],
-    [*Node features* $X_t$], [Regional anatomy and the fraction of BOLD amplitude in the low-frequency band (fALFF)], [FreeSurfer + fMRI],
+    [*Node features* $X_t$], [Regional anatomy and fALFF], [FreeSurfer + fMRI],
     [*Visit features* $u_t$], [Age, sex, ventricular and whole-brain volumes], [Session-level CSV],
   )
 
+  #v(16pt)
+  *Fractional amplitude of low-frequency fluctuations (fALFF)* is the share of a region’s total
+  resting-state BOLD spectral amplitude in the 0.01–0.08 Hz band.
+
+  #v(8pt)
+  #text(size: 11pt)[#link("https://pmc.ncbi.nlm.nih.gov/articles/PMC3902859/")[Zou et al. (2008)]]
 ]
-
-// Source: 09-extract-fc-matrices.py and the Schaefer FC extraction manifest.
-#split-slide(
-  38%,
-  [
-    #slide-title([Functional Edges], color: cream, font-size: 36pt)
-    #align(bottom)[
-      #text(font: heading-font, weight: "bold", size: 60pt)[139]
-      #linebreak()
-      retained BOLD frames in one scan with 214 Schaefer atlas regions
-    ]
-  ],
-  [
-    #v(17pt)
-    *Build the matrices.* Average BOLD within each ROI, trim startup frames, then filter and regress out motion and tissue signals.
-
-    #v(13pt)
-    *Compare two edge estimates.* Use Pearson correlation for the baseline and Ledoit–Wolf partial correlation as a comparison. Shrinkage stabilizes estimation in short scans.
-
-    #v(13pt)
-    *Apply the ROI mask.* Exclude invalid BOLD regions before constructing edges. Let the GNN handle self-loops.
-
-    #v(18pt)
-    #text(size: 11pt)[
-      Filtering and regression rationale in #link("https://pubmed.ncbi.nlm.nih.gov/30666750/")[Lindquist et al. (2019)]
-    ]
-  ],
-)
 
 // Sources: atlas-aligned cortical/subcortical FreeSurfer CSVs and fALFF in the FC bundles.
 #slide[
@@ -157,8 +135,13 @@
     [*Subcortical*], [Volume, normalized T1w intensity, and fALFF],
   )
 
-  #v(21pt)
-  *Head-size adjustment.* Divide volumes by estimated intracranial volume (eTIV) and surface area by eTIV#super[2/3]. Standardize thickness, folding, and contrast within training folds.
+  #v(16pt)
+  *fALFF* measures the share of each region’s resting-state BOLD amplitude in the 0.01–0.08 Hz band.
+
+  #v(10pt)
+  *Planned head-size adjustment.* Use segmentation-based total intracranial volume (sbTIV) from the
+  first visit that passes QC. Divide volumes by sbTIV and surface areas by sbTIV#super[2/3].
+  Standardize thickness, folding, and contrast within training folds.
 
   #v(10pt)
   *Shared embedding space.* Use separate cortical and subcortical encoders that map both sets of measurements to the same width before message passing.
@@ -212,4 +195,31 @@
 
   #v(10pt)
   *First comparison.* Test whether visit history improves diagnosis prediction over a single-visit GNN.
+]
+
+// Sources: ADNI cohort audit of freesurfer_session_global.csv, FreeSurfer sbTIV documentation, Reuter et al. (2012).
+#slide[
+  #headline([FreeSurfer and Head-Size Normalization])
+
+  *ADNI audit.* Estimated total intracranial volume (eTIV) varied by more than 5% across visits
+  in 114 of 774 participants with repeat scans (14.7%). Using per-visit eTIV increased the
+  standard deviation of hippocampal volume change from 4.85% to 5.57%.
+
+  #v(16pt)
+  #data-table(
+    (1.08fr, 3.42fr),
+    ([Decision], [Plan]),
+    [*Reconstruction*], [Keep the existing FreeSurfer 7.3.2 `recon-all` outputs from fMRIPrep 25.2.7.],
+    [*Head-size estimate*], [Run SAMSEG separately on T1w scans. Use sbTIV from the first visit that
+      passes QC as a fixed head-size reference across visits.],
+    [*Visit independence*], [Keep each reconstruction independent. An all-visit `-base`/`-long`
+      template would let future scans influence earlier model inputs.],
+  )
+
+  #v(12pt)
+  #text(size: 11pt)[
+    ADNI cohort audit ·
+    #link("https://surfer.nmr.mgh.harvard.edu/fswiki/sbTIV")[FreeSurfer sbTIV documentation] ·
+    #link("https://pubmed.ncbi.nlm.nih.gov/22430496/")[Reuter et al. (2012)]
+  ]
 ]
