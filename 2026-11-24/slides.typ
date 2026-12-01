@@ -34,166 +34,249 @@
   #line(length: 100%, stroke: 0.6pt + cream)
 ]
 
-#section-slide("Quality Control")
+
+
+#section-slide("fMRIPrep Completion")
 
 #split-slide(
-  40%,
-  [
-    #slide-title("Heuristics to Discard Scans", color: cream)
+  38%,
+  [#slide-title([Full Run Results], color: cream)
     #align(bottom)[
-      - Some scans are corrupted or aborted due to scanning errors.
+      - #text(weight: "bold")[Initial 12-hour run:] `3` failures, `15` timeouts across `3,218` sessions.
 
-      - Running fMRIPrep on these scans will result in errors and wasted time.
+      - #text(weight: "bold")[Rerun with 24-hour limit:] `3,215` succeeded (`99.91%`), `3` permanent failures.
 
-      - I used heuristics to discard these scans.
+      - #text(weight: "bold")[Average runtime / visit:] `5h 41min`
+
+      - #text(weight: "bold")[Total storage used:] `7.9 TB`
     ]
   ],
   [
-    1. Ultra-Slow / Misconfigured Repetition Time (`TR >= 5.0 s`)
-      - `28` Philips scans (`27` in `ADNIGO/ADNI2`, `1` in `ADNI3`) were acquired with `TR ≈ 6.02 s` (`6.015 s` to `6.024 s`), twice the standard `3.0 s` ADNI single-band protocol.
+    #set text(size: 13pt)
+    #table(
+      columns: (1fr, 1fr, 1.15fr, 1.15fr),
+      inset: (x: 8pt, y: 7pt),
+      stroke: 0.5pt + rgb("d0d4c8"),
+      fill: (col, row) => if row == 0 { olive } else { rgb("f9faf7") },
+      align: center,
+      table.header(
+        text(fill: cream, weight: "bold")[Succeeded],
+        text(fill: cream, weight: "bold")[Failed],
+        text(fill: cream, weight: "bold")[Avg / Visit],
+        text(fill: cream, weight: "bold")[Storage Used],
+      ),
+      [*`3,215`*], [*`3`*], [*`5h 41min`*], [*`7.9 TB`*],
+    )
 
-    2. Severe Partial-Brain Coverage:
-      - `14` Philips scans
-        - $36 "slices" times 3.3125 "mm" = 119.25 "mm depth"$, TR = 2.0 s
-      - `1` Siemens scan (`sub-023S4502/ses-20140423`):
-        - $36 " slices" times 3.50 " mm" = 126.00 " mm"$ depth, $"TR" = 2.00 " s"$, series description `epi_2s_resting_state`.
-
-    3. Aborted / Severely Truncated Acquisitions:
-      - 4 Siemens ADNI3 sessions terminated prematurely mid-scan:
-        - `sub-007S4272/ses-20230117` (`I1663969`):
-          $9 "volumes" times 0.607 "s" = 5.46 "s"$  (expected `976` volumes)
-        - `sub-116S6100/ses-20200129` (`I1281553`):
-          $46 "volumes" times 3.00 "s" = 138.0 "s"$
-          ($2.30 "min"$; expected `197` volumes)
-        - `sub-020S6901/ses-20220314` (`I1557905`):
-          $66 "volumes" times 3.00 "s" = 198.0 "s"$
-          ($3.30 " min"$; expected `197` volumes)
-        - `sub-082S6629/ses-20200205` (`I1516241`):
-          $72 "volumes" times 3.00 "s" = 216.0 "s"$
-          ($3.60 "min"$; expected `197` volumes)
-
-      4. Non-Standard Body Receive Coil:
-        - `sub-098S4003/ses-20200220` (`I1293825`, GE): `CoilString = "BODY"`
-        - `sub-131S5148/ses-20130418` (`I367728`, Philips): `CoilString = "Q-Body"`
+    #v(12pt)
+    #set text(size: 14.5pt)
+    *The 3 Permanently Failed Sessions:*
+    1. `sub-127S5132` / `ses-20210514`:
+      - Has `5` other visits; right hemisphere is physically sliced off.
+    2. `sub-127S6147` / `ses-20180213`:
+      - Has `2` other visits; extreme backward head pitch (chin up).
+    3. `sub-057S6746` / `ses-20190611`:
+      - Single-visit subject (low impact); blurred gray/white/CSF borders next to scalp caused FreeSurfer's white-matter segmentation to bridge across non-brain boundaries.
   ],
 )
 
+#slide[
+  #slide-title("Visual Inspection: 3 Failed T1w Scans")
+  #v(8pt)
+  #align(center)[#image("assets/failed_scans_inspection.png", height: 405pt, fit: "contain")]
+]
 
-#section-slide("Running fMRIPrep")
-
+#section-slide("Cortical Morphometry")
 
 #split-slide(
-  40%,
-  [#slide-title([Personal Computer], color: cream)
+  38%,
+  [#slide-title([Regional Cortical Morphometry], color: cream)
     #align(bottom)[
-      - Running fMRIPrep on my PC was slow and inefficient due to limited resources.
+      - #text(weight: "bold")[Regional:] divided into anatomical atlas ROIs (`entorhinal`, `precuneus`, `superiorfrontal`, `middletemporal`).
+
+      - #text(weight: "bold")[Cortical:] outer folded gray-matter sheet (deep subcortical structures live in `aseg.stats`).
+
+      - #text(weight: "bold")[Morphometry:] thickness, surface area, gray-matter volume, and folding/curvature.
     ]
   ],
   [
-    - It takes 5 to 6 hours per session.
-    - We have 3218 sessions, 1322 subjects.
-    - Total preprocessing time on my PC would be unreasonably long, I looked for alternatives to speed up the process.
+    *Example (`lh/rh.aparc.stats` — Desikan–Killiany, 34 ROIs/hemisphere):*
+    #v(4pt)
+    #set text(size: 12.5pt)
+    #table(
+      columns: (1.35fr, 1.9fr, 1.25fr),
+      inset: (x: 7pt, y: 5.5pt),
+      stroke: 0.5pt + rgb("d0d4c8"),
+      fill: (col, row) => if row == 0 { olive } else if calc.odd(row) { rgb("f9faf7") } else { cream },
+      table.header(
+        text(fill: cream, weight: "bold")[Column],
+        text(fill: cream, weight: "bold")[Meaning],
+        text(fill: cream, weight: "bold")[`entorhinal` (`002S0295`)],
+      ),
+      [`StructName`], [Cortical region (atlas parcel)], [`entorhinal`],
+      [`SurfArea`], [Cortical surface area ($"mm"^2$)], [`422`],
+      [`GrayVol`], [Cortical gray-matter volume ($"mm"^3$)], [`1850`],
+      [`ThickAvg` / `ThickStd`], [Mean & SD cortical thickness ($"mm"$)], [`3.271` / `0.662`],
+      [`MeanCurv` / `GausCurv`], [Surface curvature metrics], [`0.081` / `0.019`],
+      [`FoldInd` / `CurvInd`], [Cortical folding & intrinsic curvature indices], [`5` / `0.4`],
+    )
+  ],
+)
 
-    - Preprocessing time:
-      - PC: 235 days
-      - Google Cloud: ~\$903
-      - HPC Cluster: ~4.7 days
+// #split-slide(
+//   36%,
+//   [#slide-title([Cortical Curvature], color: cream)
+//     #align(bottom)[
+//       - Measures the 3D folded cortical mesh: `lh/rh.aparc.stats` uses the gray/white boundary (`lh.white` / `rh.white`); `aparc.pial.stats` uses the outer gray/CSF pial surface.
 
-    - HPC looks like the best option.
+//       - Every mesh point has two principal curvatures $k_1, k_2$ ($"mm"^(-1)$; sharper bend = larger $|k|$, flat = $0$).
+
+//       - #text(weight: "bold")[Why useful in AD:] Atrophy thins/shrinks gyri and widens sulci, measurably altering folding geometry alongside thickness and volume.
+//     ]
+//   ],
+//   [
+//     #set text(size: 12.5pt)
+//     #table(
+//       columns: (0.95fr, 1.55fr, 2.35fr),
+//       inset: (x: 7pt, y: 6pt),
+//       stroke: 0.5pt + rgb("d0d4c8"),
+//       fill: (col, row) => if row == 0 { olive } else if calc.odd(row) { rgb("f9faf7") } else { cream },
+//       table.header(
+//         text(fill: cream, weight: "bold")[Column],
+//         text(fill: cream, weight: "bold")[Formula / Definition],
+//         text(fill: cream, weight: "bold")[Plain-English Intuition],
+//       ),
+//       [*`MeanCurv`*],
+//       [Mean of $|(k_1 + k_2) / 2|$ ($"mm"^(-1)$)],
+//       [*How sharply folded* gyri & sulci are (extrinsic bending; absolute value stops gyri `+` and sulci `−` from canceling).],
+
+//       [*`GausCurv`*],
+//       [Mean of $|k_1 dot.op k_2|$ ($"mm"^(-2)$)],
+//       [*Intrinsic "bumpiness" / double-bending* (non-zero on spheres/saddles; `0` on a rolled flat sheet).],
+
+//       [*`FoldInd`*],
+//       [Sum of $|k_1|(|k_1| - |k_2|) thin d A$ (unitless)],
+//       [*Total ridge-like cortical folding* (gyrification) integrated over parcel area.],
+
+//       [*`CurvInd`*],
+//       [Integrated positive Gaussian curvature (unitless)],
+//       [*Total intrinsic surface distortion* across the parcel.],
+//     )
+//   ],
+// )
+
+#section-slide("Atlas Alignment & Fusion")
+
+#split-slide(
+  38%,
+  [#slide-title([Are We Locked Into One Atlas?], color: cream)
+    #align(bottom)[
+      - #text(weight: "bold")[No] — nothing in `fMRIPrep` locks us into a single atlas.
+
+      - #text(weight: "bold")[Best Practice:] Decide the target atlas before #box[`/scratch`] expires so we extract functional edges and matching structural node features in the exact same ROI parcellation on Matilda in one pass.
+    ]
+  ],
+  [
+    1. *Pre-Computed FreeSurfer Atlases (`extracted_freesurfer_stats/`):*
+      - *DKT* (`aparc.DKTatlas.stats`): `62` cortical ROIs
+      - *Desikan–Killiany* (`aparc.stats`): `68` cortical ROIs
+      - *Destrieux* (`aparc.a2009s.stats`): `148` cortical ROIs
+      - *(plus subcortical ROIs in `aseg.stats`: hippocampus, amygdala, thalamus, caudate, putamen)*
+
+    2. *Functional Connectivity (Edges) — Any Atlas & Resolution:*
+      - Preprocessed BOLD stays at full voxel (`MNI152NLin2009cAsym`, 2 mm) — supports *Schaefer 100/200/400*, *Glasser 360*, *AAL3*, *Destrieux 148*, and multi-resolution ablations.
+
+    3. *Structural Features for Finer Atlases:*
+      - Full `freesurfer/*.tar` archives on Matilda allow projecting *any* surface atlas onto each subject's cortical mesh.
   ],
 )
 
 #split-slide(
-  40%,
-  [#slide-title([Matilda HPC Cluster], color: cream)
+  38%,
+  [#slide-title([Matching fMRI & T1w Atlases], color: cream)
     #align(bottom)[
-      - A Linux-based cluster for workloads that do not fit on an individual computer.
+      - In brain graph $G = (V, E, X)$:
+        - Edges $A_(i j)$ come from fMRI connectivity.
+        - Node features $x_i$ come from T1w / FreeSurfer morphometry.
 
-      - More than 2,000 CPU cores across standard, high-throughput, big-memory, hybrid, and GPU nodes.
-
-      - All nodes are connected by 100 Gbps HDR100 InfiniBand.
-
-      - Buy-in nodes are funded by a specific department or research group. We can use them only if our PI or group has access.
+      - For #text(weight: "bold")[node-level fusion], $x_i$ and row $i$ of $A$ must use the #text(weight: "bold")[exact same atlas and ROI ordering] during GNN message passing.
     ]
   ],
   [
-    - *Standard compute:* 40 nodes; 40 CPU cores and 192 GB RAM per node.
+    1. *Node-Level Fusion (Matched Atlas — Preferred):*
+      - Both fMRI and T1w share one parcellation (e.g., Schaefer-200 + subcortical, DK 68 + subcortical, or Destrieux 148 + subcortical).
+      - Directly propagates local atrophy across functionally connected regions during message passing.
 
-    - *High throughput:* 10 nodes; 8 CPU cores and 192 GB RAM per node.
+    2. *Late Fusion (Different Atlases Possible):*
+      - Pool an fMRI-only GNN (e.g., Schaefer-200 edges + connectivity-row) into a graph embedding, then concatenate a separate T1w MLP branch on FreeSurfer's 68- or 148-ROI table.
 
-    - *Big memory:* 4 nodes; 40 CPU cores and 768 GB RAM per node.
-
-    - *GPU:* 3 nodes; 4 NVIDIA Tesla V100 16 GB GPUs, 48 CPU cores, and 192 GB RAM per node.
-
-    - *Specialized buy-in nodes:*
-      - Chemistry: 1 node with 1.5 TB RAM.
-      - SECS: 2 nodes with NVIDIA RTX Pro 6000 Blackwell GPUs and 512 GB RAM.
-      - Availability depends on PI or research-group allocation; they are not automatically available to every user.
+    3. *Include Subcortical ROIs (Hippocampus & Amygdala for AD):*
+      - Cortical atlases omit deep structures; standard AD setup is *Cortical + Subcortical* (e.g., `68 DK + 14 aseg = 82` nodes, or `Schaefer 100/200 + 14/16` subcortical).
+      - Subcortical ROIs have volume (`aseg.stats`) but no cortical thickness/area/curvature #sym.arrow.r add a binary `is_cortical` flag + zero-padded cortical features (or start with shared normalized volume + fMRI nodal features).
   ],
 )
 
-#split-slide(
-  40%,
-  [#slide-title([Storage and File Structure], color: cream)
-    #align(bottom)[
-      - #text(weight: "bold")[Home:] personal files and configuration.
+// #section-slide("Additional T1w Features")
 
-      - #text(weight: "bold")[Projects:] shared research data and collaboration.
+// #slide[
+//   #slide-title([Pre-Computed T1w Features], venue: [`(extracted_freesurfer_stats/*/stats/)`])
+//   #v(14pt)
+//   #set text(size: 11.5pt)
+//   #table(
+//     columns: (1.45fr, 2.55fr, 2.3fr),
+//     inset: (x: 7pt, y: 5.5pt),
+//     stroke: 0.5pt + rgb("d0d4c8"),
+//     fill: (col, row) => if row == 0 { olive } else if calc.odd(row) { rgb("f9faf7") } else { cream },
+//     table.header(
+//       text(fill: cream, weight: "bold")[Source File],
+//       text(fill: cream, weight: "bold")[What It Gives Us],
+//       text(fill: cream, weight: "bold")[Why It's Useful for AD],
+//     ),
+//     [`lh/rh.aparc*.stats` & `aparc.pial.stats`],
+//     [Regional cortical thickness (`ThickAvg`, `ThickStd`), GM volume, white & pial surface area, curvature/folding (`MeanCurv`, `GausCurv`, `FoldInd`, `CurvInd`) across DK (`68`), DKT (`62`), Destrieux (`148`).],
+//     [Primary markers of regional cortical atrophy.],
 
-      - #text(weight: "bold")[Scratch:] fast temporary working space for jobs.
+//     [`aseg.stats`],
+//     [`45` subcortical & ventricular volumes + T1w intensity (`normMean`, `normStdDev`): hippocampus, amygdala, thalamus, caudate, putamen, ventricles, corpus callosum, `WM-hypointensities`; globals (`eTIV`, `BrainSegVol`, `CortexVol`, `VentricleChoroidVol`).],
+//     [Hippocampal/amygdala shrinkage & ventricular expansion (hallmark AD); `WM-hypointensities` (vascular lesions); `eTIV` normalizes head size.],
 
-      - Home and project storage is backed up; scratch is not.
-    ]
-  ],
-  [
-    - `/home/m/moghaddami:` #h(1fr) 50 GB; backed up and replicated
+//     [`wmparc.stats`],
+//     [Regional white-matter volume & T1w intensity directly beneath each of the `68` cortical ROIs (`wm-lh-entorhinal`, `wm-lh-precuneus`, ...).],
+//     [Captures local white-matter degeneration tied to each cortical node.],
 
-    - `/projects/adresearch:` #h(1fr) 1 TB; permanent; shared with lab members
+//     [`lh/rh.w-g.pct.stats`],
+//     [Gray–white matter intensity contrast (%) (`Mean`, `StdDev`, `SNR`) per cortical ROI.],
+//     [Blurring of the gray–white boundary reflects microstructural/myelin loss — sensitive early AD biomarker (often shifts before gross thinning).],
 
-    - `/scratch/users/moghaddami:` #h(1fr) 10 TB; 100 Gbps InfiniBand
+//     [`lh/rh.BA_exvivo.stats`],
+//     [Cytoarchitectonic Brodmann-area morphometry (`entorhinal_exvivo`, `perirhinal_exvivo`).],
+//     [Perirhinal/entorhinal cortex is where Braak Stage I–II tau pathology begins.],
+//   )
+// ]
 
-    - `/scratch/projects/adresearch:` #h(1fr) 10 TB; shared with group
+// #split-slide(
+//   38%,
+//   [#slide-title([Beyond `.stats` Tables], color: cream)
+//     #align(bottom)[
+//       - Saved `derivatives/` and `freesurfer/*.tar` archives on Matilda (and later the 8 TB drive) enable richer surface-, voxel-, and graph-level T1w features.
 
-    - Scratch files are automatically deleted after 45 days if not modified.
-  ],
-)
+//       - #text(weight: "bold")[Longitudinal RNN:] Any feature family can be fed across visits or converted into explicit annualized atrophy rates:
+//         $ (Delta "feature") / (Delta t) $
+//     ]
+//   ],
+//   [
+//     1. *Regional Sulcal Depth (`sulc`):*
+//       - Already computed at every cortical vertex (`*_sulc.shape.gii` / `surf/lh.sulc`) — average per ROI in any surface atlas.
 
-#split-slide(
-  40%,
-  [#slide-title([File Transfer], color: cream)
-    #align(bottom)[
-      - There are multiple ways to transfer files to and from the cluster, including:
+//     2. *Gray-Matter Probability / VBM Density:*
+//       - Average `*_label-GM_probseg.nii.gz` (plus `WM`/`CSF` probability maps) inside any volumetric atlas ROI (e.g., Schaefer, AAL).
 
-        - #text(weight: "bold")[SCP:] secure copy over SSH.
+//     3. *Morphometric Similarity Networks (MSN — Structural Edges):*
+//       - Compute pairwise correlations across regions' standardized T1w feature vectors (thickness, area, volume, curvature, contrast) to form a *structural graph* alongside the functional fMRI graph.
 
-        - #text(weight: "bold")[SFTP:] secure file transfer protocol.
-
-        - #text(weight: "bold")[rsync:] fast incremental file transfer.
-
-        - #text(weight: "bold")[Globus:] high-performance data transfer service.
-    ]
-  ],
-  [
-    - Cloned `gnn-connectivity-matrix` repository from GitHub to `/home/m/moghaddami`.
-
-    - To transfer the 321GB of data, other methods were not feasible:
-      - SCP and SFTP are slow for large datasets.
-      - SCP does not have a resume feature, so if the transfer is interrupted, it has to start over.
-      - `rsync` is not available on Windows.
-    - Globus is recommended by the Matilda HPC documentation. It is fast and reliable, especially for large datasets.
-
-    - The transfer was not rudimentary at all:
-      - I had to set up a Globus endpoint on my PC
-      - Configure transfer settings: increase path size for Windows, give access to the `D` drive
-      - Initiate the transfer through the Globus web interface.
-      - Total time: ~3 hours for 321GB of data
-      - Average transfer speed: ~30 MB/s
-
-  ],
-)
-
-
-
-
+//     4. *3D CNN / Radiomics Embeddings:*
+//       - Extract texture or deep 3D image representations directly from preprocessed 3D T1w volumes (`*_desc-preproc_T1w.nii.gz`).
+//   ],
+// )
 
 #section-slide("Thank you!")
